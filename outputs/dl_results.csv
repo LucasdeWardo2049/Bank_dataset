@@ -1,0 +1,5 @@
+Modelo,Accuracy,Precision,Recall,F1,ROC-AUC,Tempo
+MLP profunda com duration,0.8558,0.8245,0.8837,0.8531,0.9238,4.0793
+MLP simples com duration,0.8562,0.827,0.8809,0.8531,0.9231,5.8989
+MLP profunda sem duration,0.7255,0.7764,0.5907,0.671,0.7846,2.9683
+MLP simples sem duration,0.7255,0.7757,0.5917,0.6713,0.7837,8.5053

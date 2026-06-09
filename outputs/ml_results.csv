@@ -1,0 +1,11 @@
+Modelo,Accuracy,Precision,Recall,F1,ROC-AUC,Tempo
+LightGBM com duration,0.8688,0.8358,0.8998,0.8666,0.9322,1.4141
+XGBoost com duration,0.8464,0.8235,0.8601,0.8414,0.9228,1.4518
+Random Forest com duration,0.8603,0.8193,0.9045,0.8598,0.921,6.9926
+Logistic Regression com duration,0.8294,0.8215,0.8176,0.8195,0.9071,0.463
+Decision Tree com duration,0.8218,0.7885,0.8526,0.8193,0.8944,0.8495
+XGBoost sem duration,0.7443,0.804,0.6087,0.6928,0.7968,1.6665
+LightGBM sem duration,0.7349,0.7814,0.6115,0.6861,0.7937,1.3143
+Random Forest sem duration,0.7309,0.7553,0.6389,0.6923,0.7872,7.2068
+Logistic Regression sem duration,0.6932,0.7112,0.5936,0.6471,0.7579,0.4453
+Decision Tree sem duration,0.6856,0.6926,0.6049,0.6458,0.7378,0.9103
