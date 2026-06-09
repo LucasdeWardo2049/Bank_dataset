@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "python",
+    "-c",
+    "import torch; from ipykernel.kernelapp import IPKernelApp; IPKernelApp.launch_instance()",
+    "-f",
+    "{connection_file}"
+  ],
+  "display_name": "Python 3 (torch preload)",
+  "language": "python"
+}
