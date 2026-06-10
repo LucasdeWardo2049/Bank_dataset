@@ -13,8 +13,9 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DATA_PATH = PROJECT_ROOT / "data" / "bank_marketing.csv"
+DEFAULT_DATA_PATH = PROJECT_ROOT / "data" / "raw" / "bank_marketing.csv"
 FALLBACK_DATA_PATHS = [
+    PROJECT_ROOT / "data" / "bank_marketing.csv",
     PROJECT_ROOT / "dataset.csv",
 ]
 TARGET_COLUMN = "y"

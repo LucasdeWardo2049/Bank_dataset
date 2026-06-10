@@ -45,3 +45,9 @@ desktop.ini
 *.onnx
 *.pt
 *.pth
+
+# Keep the small deploy artifact used by Cloud Run demos
+!models/
+!models/best_model.joblib
+!outputs/model_artifacts/
+!outputs/model_artifacts/presentation_final_model.joblib
