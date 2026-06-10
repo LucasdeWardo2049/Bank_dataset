@@ -1,4 +1,7 @@
-from src.app.predict import DEFAULT_INPUT_VALUES, get_prediction_service, prepare_features
+from src.app.config import DEFAULT_CUSTOMER_VALUES
+from src.app.features import prepare_features
+from src.app.inference import get_prediction_service
+from src.app.predict import DEFAULT_INPUT_VALUES
 
 
 def test_prepare_features_aligns_to_artifact_columns_with_missing_and_extra_fields():
@@ -37,5 +40,9 @@ def test_default_input_values_cover_required_operational_fields():
         "previous",
         "poutcome",
     }
-    assert expected.issubset(DEFAULT_INPUT_VALUES)
+    assert expected.issubset(DEFAULT_CUSTOMER_VALUES)
+
+
+def test_predict_module_keeps_backward_compatible_exports():
+    assert DEFAULT_INPUT_VALUES == DEFAULT_CUSTOMER_VALUES
 

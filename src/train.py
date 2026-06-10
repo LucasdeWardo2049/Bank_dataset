@@ -11,12 +11,9 @@ from __future__ import annotations
 import argparse
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Training pipeline placeholder.")
-    parser.add_argument("--dry-run", action="store_true", help="Show the intended training stages.")
-    args = parser.parse_args()
-
-    stages = [
+def training_stages() -> list[str]:
+    """Return planned notebook-to-script training stages."""
+    return [
         "load raw data",
         "clean columns and values",
         "create target y from deposit",
@@ -29,11 +26,26 @@ def main() -> None:
         "select threshold by F1/cost",
         "export presentation_final_model.joblib",
     ]
-    if args.dry_run:
-        for index, stage in enumerate(stages, start=1):
-            print(f"{index}. {stage}")
-        return
 
+
+def parse_args() -> argparse.Namespace:
+    """Parse CLI arguments."""
+    parser = argparse.ArgumentParser(description="Training pipeline placeholder.")
+    parser.add_argument("--dry-run", action="store_true", help="Show the intended training stages.")
+    return parser.parse_args()
+
+
+def print_training_stages(stages: list[str]) -> None:
+    """Print planned training stages."""
+    for index, stage in enumerate(stages, start=1):
+        print(f"{index}. {stage}")
+
+
+def main() -> None:
+    args = parse_args()
+    if args.dry_run:
+        print_training_stages(training_stages())
+        return
     raise SystemExit(
         "Training is still managed in notebooks/EDA_Modeling.ipynb. "
         "Run with --dry-run to see the migration stages."

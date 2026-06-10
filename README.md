@@ -93,6 +93,18 @@ Responsabilidades:
 
 `requirements.txt` mantem dependencias de notebooks e experimentos. `requirements-api.txt` e usado pelo Docker/CI para um container menor e mais rapido.
 
+## Organizacao Do Codigo
+
+A camada de serving foi separada por responsabilidade:
+
+- `src/app/config.py`: paths, constantes e colunas operacionais.
+- `src/app/model_artifact.py`: carregamento e validacao do `.joblib`.
+- `src/app/features.py`: normalizacao, feature engineering e alinhamento de colunas.
+- `src/app/inference.py`: servico de predicao, `predict_proba` e threshold.
+- `src/app/main.py`: endpoints FastAPI e health check.
+- `src/app/ui.py`: interface Gradio.
+- `src/app/predict.py`: reexports de compatibilidade para imports antigos.
+
 ## Fluxo de Execucao Local
 
 Instalar dependencias:
@@ -164,7 +176,7 @@ pytest -q
 
 ## Como a Inferencia Funciona
 
-A API carrega o artefato uma unica vez por processo com cache em `src/app/predict.py`.
+A API carrega o artefato uma unica vez por processo com cache em `src/app/inference.py`.
 
 Ordem de carregamento:
 
@@ -340,9 +352,10 @@ gcloud artifacts repositories delete "$GAR_REPOSITORY" \
 2. `train.py`: migrar balanceamento, tuning final com `cv=5`, calibracao e selecao de threshold.
 3. `evaluate.py`: consolidar metricas e recomendacoes.
 4. `save_model.py`: exportar artefato final para `models/`.
-5. `src/app/predict.py`: inferencia sem retreino.
-6. `src/app/main.py`: API e health check.
-7. `src/app/ui.py`: UI Gradio para demonstracao.
-8. `tests/`: garantir estabilidade antes do deploy.
+5. `src/app/features.py`: preparar features para inferencia sem vazamento.
+6. `src/app/inference.py`: carregar modelo uma vez e aplicar `predict_proba` + threshold.
+7. `src/app/main.py`: API e health check.
+8. `src/app/ui.py`: UI Gradio para demonstracao.
+9. `tests/`: garantir estabilidade antes do deploy.
 
 O deploy nunca retreina modelo. Ele apenas carrega o artefato final salvo.

@@ -1,4 +1,4 @@
-from src.app.predict import get_prediction_service
+from src.app.inference import get_prediction_service
 
 
 def test_prediction_service_returns_thresholded_prediction():

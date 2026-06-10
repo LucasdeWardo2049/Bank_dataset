@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from time import perf_counter
-from typing import Any, Iterable
+from typing import Protocol, cast
 
 import matplotlib.pyplot as plt
+from matplotlib.axes import Axes
 import numpy as np
 import pandas as pd
 import seaborn as sns
@@ -25,14 +27,35 @@ from sklearn.metrics import (
 METRIC_COLUMNS = ["Modelo", "Accuracy", "Precision", "Recall", "F1", "ROC-AUC", "Tempo"]
 
 
-def get_prediction_scores(model: Any, X: Any) -> np.ndarray:
+class PredictEstimator(Protocol):
+    """Minimal estimator protocol for class predictions."""
+
+    def predict(self, feature_matrix: object) -> object:
+        """Return class predictions."""
+
+
+class PredictProbaEstimator(PredictEstimator, Protocol):
+    """Estimator with predict_proba support."""
+
+    def predict_proba(self, feature_matrix: object) -> np.ndarray:
+        """Return class probabilities."""
+
+
+class DecisionFunctionEstimator(PredictEstimator, Protocol):
+    """Estimator with decision_function support."""
+
+    def decision_function(self, feature_matrix: object) -> np.ndarray:
+        """Return decision scores."""
+
+
+def get_prediction_scores(model: object, X: object) -> np.ndarray:
     """Retorna probabilidades/scores para a classe positiva."""
     if hasattr(model, "predict_proba"):
-        scores = model.predict_proba(X)
+        scores = cast(PredictProbaEstimator, model).predict_proba(X)
         return scores[:, 1]
     if hasattr(model, "decision_function"):
-        return model.decision_function(X)
-    predictions = model.predict(X)
+        return cast(DecisionFunctionEstimator, model).decision_function(X)
+    predictions = cast(PredictEstimator, model).predict(X)
     return np.asarray(predictions).ravel()
 
 
@@ -55,7 +78,7 @@ def compute_metrics(
     }
 
 
-def evaluate_estimator(model: Any, X_test: Any, y_test: Iterable[int], model_name: str) -> dict[str, Any]:
+def evaluate_estimator(model: PredictEstimator, X_test: object, y_test: Iterable[int], model_name: str) -> dict[str, float | str]:
     """Avalia um estimador treinado e mede tempo de inferencia."""
     start = perf_counter()
     y_pred = model.predict(X_test)
@@ -68,13 +91,22 @@ def plot_confusion_matrix(
     y_true: Iterable[int],
     y_pred: Iterable[int],
     title: str = "Matriz de Confusao",
-    ax: Any | None = None,
-) -> Any:
+    ax: Axes | None = None,
+) -> Axes:
     """Plota matriz de confusao para classes no/yes."""
     if ax is None:
         _, ax = plt.subplots(figsize=(5, 4))
 
     matrix = confusion_matrix(y_true, y_pred)
+    draw_confusion_heatmap(matrix, ax)
+    ax.set_title(title)
+    ax.set_xlabel("Predito")
+    ax.set_ylabel("Real")
+    return ax
+
+
+def draw_confusion_heatmap(matrix: np.ndarray, ax: Axes) -> None:
+    """Draw a no/yes confusion matrix heatmap."""
     sns.heatmap(
         matrix,
         annot=True,
@@ -85,18 +117,14 @@ def plot_confusion_matrix(
         yticklabels=["no", "yes"],
         ax=ax,
     )
-    ax.set_title(title)
-    ax.set_xlabel("Predito")
-    ax.set_ylabel("Real")
-    return ax
 
 
 def plot_roc_curve(
     y_true: Iterable[int],
     y_score: Iterable[float],
     title: str = "Curva ROC",
-    ax: Any | None = None,
-) -> Any:
+    ax: Axes | None = None,
+) -> Axes:
     """Plota curva ROC."""
     if ax is None:
         _, ax = plt.subplots(figsize=(5, 4))
@@ -116,8 +144,8 @@ def plot_precision_recall(
     y_true: Iterable[int],
     y_score: Iterable[float],
     title: str = "Curva Precision-Recall",
-    ax: Any | None = None,
-) -> Any:
+    ax: Axes | None = None,
+) -> Axes:
     """Plota curva Precision-Recall."""
     if ax is None:
         _, ax = plt.subplots(figsize=(5, 4))
@@ -132,7 +160,7 @@ def plot_precision_recall(
     return ax
 
 
-def compare_models(results: list[dict[str, Any]] | pd.DataFrame, sort_by: str = "ROC-AUC") -> pd.DataFrame:
+def compare_models(results: list[Mapping[str, object]] | pd.DataFrame, sort_by: str = "ROC-AUC") -> pd.DataFrame:
     """Retorna tabela comparativa ordenada pela metrica escolhida."""
     table = pd.DataFrame(results).copy()
     if sort_by in table.columns:
@@ -143,8 +171,8 @@ def compare_models(results: list[dict[str, Any]] | pd.DataFrame, sort_by: str = 
 def plot_training_history(
     history: dict[str, list[float]],
     title: str = "Historico de Treinamento",
-    ax: Any | None = None,
-) -> Any:
+    ax: Axes | None = None,
+) -> Axes:
     """Plota curvas de loss de treino e validacao."""
     if ax is None:
         _, ax = plt.subplots(figsize=(7, 4))
@@ -159,7 +187,7 @@ def plot_training_history(
 
 
 def generate_summary_table(
-    results: list[dict[str, Any]] | pd.DataFrame,
+    results: list[Mapping[str, object]] | pd.DataFrame,
     sort_by: str = "ROC-AUC",
     decimals: int = 4,
 ) -> pd.DataFrame:
