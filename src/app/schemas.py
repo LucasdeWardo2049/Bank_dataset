@@ -6,6 +6,30 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+try:
+    from pydantic import ConfigDict
+except ImportError:  # pragma: no cover - pydantic v1 fallback
+    ConfigDict = None
+
+
+BANK_MARKETING_EXAMPLE = {
+    "age": 41,
+    "job": "technician",
+    "marital": "married",
+    "education": "secondary",
+    "default": "no",
+    "balance": 1270,
+    "housing": "yes",
+    "loan": "no",
+    "contact": "cellular",
+    "day": 5,
+    "month": "may",
+    "campaign": 1,
+    "pdays": -1,
+    "previous": 0,
+    "poutcome": "unknown",
+}
+
 
 class BankMarketingInput(BaseModel):
     """Input payload for one bank marketing customer."""
@@ -30,27 +54,12 @@ class BankMarketingInput(BaseModel):
         description="Ignored by the operational model to avoid leakage.",
     )
 
-    class Config:
-        extra = "ignore"
-        schema_extra = {
-            "example": {
-                "age": 41,
-                "job": "technician",
-                "marital": "married",
-                "education": "secondary",
-                "default": "no",
-                "balance": 1270,
-                "housing": "yes",
-                "loan": "no",
-                "contact": "cellular",
-                "day": 5,
-                "month": "may",
-                "campaign": 1,
-                "pdays": -1,
-                "previous": 0,
-                "poutcome": "unknown",
-            }
-        }
+    if ConfigDict is not None:
+        model_config = ConfigDict(extra="ignore", json_schema_extra={"example": BANK_MARKETING_EXAMPLE})
+    else:
+        class Config:
+            extra = "ignore"
+            schema_extra = {"example": BANK_MARKETING_EXAMPLE}
 
 
 class PredictionResponse(BaseModel):
@@ -83,4 +92,3 @@ class ErrorResponse(BaseModel):
     """Simple error response shape."""
 
     detail: str | dict[str, Any]
-

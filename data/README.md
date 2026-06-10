@@ -1,27 +1,31 @@
-# Bank Marketing Dataset
+# Data
 
-Este diretorio contem a copia local do Bank Marketing Dataset usada no projeto.
+Estrutura de dados do projeto Bank Marketing Conversion Prediction.
 
-- Arquivo principal: `bank_marketing.csv`
-- Fonte: variante local do Bank Marketing Dataset, baseada no dataset de marketing bancario da UCI
-- Linhas: 11.162
-- Colunas originais: 17
+```text
+data/
+├── raw/
+│   └── bank_marketing.csv
+└── processed/
+    └── bank_marketing_processed.csv
+```
+
+## Raw
+
+`data/raw/bank_marketing.csv` contem o CSV original usado no projeto.
+
 - Alvo original: `deposit`
-- Alvo padronizado no projeto: `y`, com `yes=1` e `no=0`
+- Classes: `yes` e `no`
+- Observacao: nomes de colunas e valores textuais podem vir com espacos; o preprocessamento normaliza isso.
 
-## Protocolo de Uso
+## Processed
 
-O protocolo principal do projeto usa apenas a amostra `Balanced` e remove `duration` antes do treino. Esse e o cenario correto para uma previsao pre-contato.
+`data/processed/bank_marketing_processed.csv` contem a versao limpa e padronizada:
 
-A coluna `duration` fica reservada para uma analise diagnostica separada. Ela mostra o teto de performance quando a duracao da chamada e conhecida, mas nao deve ser usada como resultado principal.
+- colunas sem espacos;
+- textos normalizados;
+- alvo padronizado para `y`;
+- `yes = 1`;
+- `no = 0`.
 
-## Features Sem Vazamento
-
-A rodada avancada do notebook cria features derivadas que podem ser conhecidas antes da chamada:
-
-- `was_previously_contacted = pdays != -1`
-- `campaign_log = log1p(campaign)`
-- `balance_log_signed = sign(balance) * log1p(abs(balance))`
-- `age_group` com faixas fixas de idade
-
-Essas features sao usadas tanto no fluxo principal sem `duration` quanto no diagnostico separado com `duration`.
+O modelo operacional remove `duration` antes do treino e da inferencia para evitar vazamento de dados.

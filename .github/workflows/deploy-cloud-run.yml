@@ -8,15 +8,15 @@ on:
       - "src/**"
       - "models/**"
       - "Dockerfile"
-      - "requirements.txt"
+      - "requirements-api.txt"
       - ".github/workflows/deploy-cloud-run.yml"
 
 env:
-  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-  GCP_REGION: ${{ vars.GCP_REGION }}
-  GCP_SERVICE_NAME: ${{ vars.GCP_SERVICE_NAME }}
-  GAR_LOCATION: ${{ vars.GAR_LOCATION }}
-  GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY }}
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || secrets.GCP_PROJECT_ID }}
+  GCP_REGION: ${{ vars.GCP_REGION || secrets.GCP_REGION }}
+  GCP_SERVICE_NAME: ${{ vars.GCP_SERVICE_NAME || secrets.GCP_SERVICE_NAME }}
+  GAR_LOCATION: ${{ vars.GAR_LOCATION || secrets.GAR_LOCATION }}
+  GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY || secrets.GAR_REPOSITORY }}
 
 jobs:
   deploy:
@@ -62,4 +62,3 @@ jobs:
             --max-instances 2 \
             --timeout 300 \
             --quiet
-

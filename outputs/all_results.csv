@@ -1,11 +1,6 @@
-Modelo,Accuracy,Precision,Recall,F1,ROC-AUC,Tempo
-Gradient Boosting Classifier (GBC) Baseline,0.8346,0.8287,0.826,0.8274,0.9107,158.8974
-Deep Neural Network (DNN) Baseline,0.839,0.7715,0.9442,0.8491,0.9058,48.4083
-Support Vector Classifier (SVC) Baseline,0.8264,0.832,0.7997,0.8155,0.9035,73.0517
-Deep Neural Network (DNN) Balanced,0.8522,0.8021,0.9297,0.8612,0.9021,44.221
-Random Forest Classifier (RFC) Baseline,0.8336,0.8228,0.8326,0.8277,0.9015,32.4508
-Gradient Boosting Classifier (GBC) Balanced,0.8283,0.8248,0.8275,0.8262,0.8986,147.9535
-Random Forest Classifier (RFC) Balanced,0.8355,0.8249,0.846,0.8353,0.8944,33.2956
-Support Vector Classifier (SVC) Balanced,0.8182,0.8293,0.7949,0.8117,0.8938,98.1109
-K-Nearest Neighbour (KNN) Baseline,0.7779,0.7964,0.7216,0.7571,0.8398,3.4371
-K-Nearest Neighbour (KNN) Balanced,0.7665,0.7818,0.7304,0.7552,0.8369,2.3825
+Modelo,Accuracy,Precision,Recall,F1,ROC-AUC,Tempo,Dataset Protocol
+Gradient Boosting Classifier (GBC) Balanced no duration,0.7079,0.7374,0.6459,0.6886,0.7713,225.0675,balanced_without_duration
+Random Forest Classifier (RFC) Balanced no duration,0.7026,0.724,0.6547,0.6876,0.761,39.3342,balanced_without_duration
+Deep Neural Network (DNN) Balanced no duration,0.7054,0.8483,0.5003,0.6294,0.7441,72.5422,balanced_without_duration
+K-Nearest Neighbour (KNN) Balanced no duration,0.6894,0.7553,0.5602,0.6433,0.7359,4.4088,balanced_without_duration
+Support Vector Classifier (SVC) Balanced no duration,0.6629,0.7436,0.4972,0.5959,0.7352,110.4539,balanced_without_duration

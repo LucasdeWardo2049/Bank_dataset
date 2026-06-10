@@ -1,9 +1,0 @@
-Modelo,Accuracy,Precision,Recall,F1,ROC-AUC,Tempo
-Gradient Boosting Classifier (GBC) Baseline,0.8346,0.8287,0.826,0.8274,0.9107,158.8974
-Support Vector Classifier (SVC) Baseline,0.8264,0.832,0.7997,0.8155,0.9035,73.0517
-Random Forest Classifier (RFC) Baseline,0.8336,0.8228,0.8326,0.8277,0.9015,32.4508
-Gradient Boosting Classifier (GBC) Balanced,0.8283,0.8248,0.8275,0.8262,0.8986,147.9535
-Random Forest Classifier (RFC) Balanced,0.8355,0.8249,0.846,0.8353,0.8944,33.2956
-Support Vector Classifier (SVC) Balanced,0.8182,0.8293,0.7949,0.8117,0.8938,98.1109
-K-Nearest Neighbour (KNN) Baseline,0.7779,0.7964,0.7216,0.7571,0.8398,3.4371
-K-Nearest Neighbour (KNN) Balanced,0.7665,0.7818,0.7304,0.7552,0.8369,2.3825

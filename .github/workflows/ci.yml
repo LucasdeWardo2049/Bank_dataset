@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-api.txt
 
       - name: Validate API import
         run: python -c "from src.app.main import app; print(app.title)"
@@ -41,4 +41,3 @@ jobs:
 
       - name: Run tests
         run: pytest -q
-

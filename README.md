@@ -1,75 +1,348 @@
-# Bank Marketing Campaign
+# Bank Marketing Conversion Prediction
 
-Projeto de classificacao binaria para prever se um cliente vai aderir a um deposito a prazo em uma campanha bancaria.
+Projeto end-to-end de Machine Learning/MLOps para prever quais clientes tem maior chance de aderir a um deposito a prazo em uma campanha bancaria.
 
-## Protocolo Principal
+Este projeto nao e churn. Churn mede cancelamento ou abandono; aqui o alvo e conversao/adesao a uma oferta bancaria.
 
-O resultado principal do projeto usa um cenario operacional:
+## Resultado Principal
 
-- Amostra `Balanced`.
-- Split treino/teste 70/30 com `stratify=y`.
-- `random_state=42`.
-- Remocao de `duration` antes do treino.
-- Avaliacao por Accuracy, Precision, Recall, F1, ROC-AUC e Average Precision.
+O protocolo operacional usa:
 
-`duration` nao entra no modelo principal porque representa a duracao da chamada. Essa informacao so existe depois do contato, entao usa-la para prever antes da chamada causaria vazamento de informacao.
+- amostra `Balanced`;
+- split treino/teste 70/30;
+- `stratify=y`;
+- `random_state=42`;
+- remocao de `duration`;
+- features extras sem vazamento;
+- threshold escolhido por metrica/custo.
 
-- Arquivo original no workspace: `dataset.csv` 
-- Arquivo padronizado do projeto: `data/bank_marketing.csv`
-- Registros: 11.162
-- Variaveis: 17
-- Alvo original: `deposit`
-- Alvo modelado: `y`, com `yes=1` e `no=0`
-- Distribuicao do alvo: `no=5.873` e `yes=5.289`
+`duration` foi removida porque representa a duracao da chamada e so e conhecida depois do contato. Usar essa coluna antes da ligacao causaria vazamento de dados.
 
-## Rodadas de Modelagem
+Modelo final atual:
 
-O notebook principal e `notebooks/EDA_Modeling.ipynb`.
+| Campo | Valor |
+| --- | --- |
+| Modelo | `CatBoostClassifier` |
+| Calibrated | `True` |
+| Scoring | `f1` |
+| Threshold Strategy | `best_f1` |
+| Threshold | `0.390` |
+| Accuracy | `0.7045` |
+| Precision | `0.6812` |
+| Recall | `0.7687` |
+| F1 | `0.7223` |
+| ROC-AUC | `0.7889` |
+| Average Precision | `0.8061` |
 
-1. Experimento base: KNN, SVC, Random Forest, Gradient Boosting e DNN.
-2. LazyPredict Champion Tuning: retreino controlado dos melhores candidatos encontrados pelo LazyPredict.
-3. Advanced Final Candidate Evaluation: nova rodada final com features sem vazamento, `cv=5`, tuning por `roc_auc`, `average_precision` e `f1`, calibracao de probabilidades e ensembles soft voting.
+O diagnostico com `duration` atingiu F1 maior com `SoftVoting_Cat_LGB`, mas nao e usado em producao porque inclui vazamento de informacao. Ele fica documentado apenas como teto diagnostico.
 
-O notebook `notebooks/LazyPredict_CUDA_Comparison.ipynb` serve como comparacao rapida entre varios classificadores usando LazyPredict.
+## Estrutura do Projeto
 
-O notebook `notebooks/Apresentacao_Pipeline_Storytelling.ipynb` e a versao enxuta para demonstracao: ele carrega os CSVs prontos, conta a historia das decisoes e pode carregar `outputs/model_artifacts/presentation_final_model.joblib` quando a celula de exportacao for executada no notebook principal.
+```text
+bank-marketing-cloud-run-mlops/
+├── README.md
+├── requirements.txt
+├── requirements-api.txt
+├── Dockerfile
+├── .dockerignore
+├── .gitignore
+├── data/
+│   ├── raw/bank_marketing.csv
+│   └── processed/bank_marketing_processed.csv
+├── notebooks/
+│   ├── EDA_Modeling.ipynb
+│   ├── LazyPredict_CUDA_Comparison.ipynb
+│   └── Apresentacao_Pipeline.ipynb
+├── outputs/
+│   ├── advanced_tuned_results_without_duration.csv
+│   ├── advanced_threshold_grid_without_duration.csv
+│   ├── final_model_recommendation_without_duration.csv
+│   ├── diagnostic_with_duration_results.csv
+│   ├── all_results_with_tuned_lazy_candidates.csv
+│   └── model_artifacts/presentation_final_model.joblib
+├── models/
+│   ├── best_model.joblib
+│   ├── feature_columns.json
+│   ├── threshold.json
+│   └── model_metadata.json
+├── src/
+│   ├── preprocessing.py
+│   ├── train.py
+│   ├── evaluate.py
+│   ├── save_model.py
+│   └── app/
+│       ├── main.py
+│       ├── schemas.py
+│       ├── predict.py
+│       └── ui.py
+├── tests/
+├── infra/gcp/
+└── .github/workflows/
+```
 
-## Features Novas
+Responsabilidades:
 
-A rodada avancada adiciona features simples sem vazamento:
+- `data/`: dados brutos e processados.
+- `notebooks/`: exploracao, tuning e apresentacao.
+- `outputs/`: resultados experimentais e artefato original exportado pelo notebook.
+- `models/`: artefato e metadados usados pelo deploy.
+- `src/app/`: FastAPI, inferencia e Gradio UI.
+- `tests/`: testes de preprocessamento, predicao e API.
+- `infra/gcp/`: notas e manifests para Google Cloud.
+- `.github/workflows/`: CI e deploy no Cloud Run.
 
-- `was_previously_contacted`: indica se `pdays != -1`.
-- `campaign_log`: `log1p(campaign)`.
-- `balance_log_signed`: transformacao logaritmica preservando o sinal do saldo.
-- `age_group`: faixas `18-29`, `30-39`, `40-49`, `50-59` e `60+`.
+`requirements.txt` mantem dependencias de notebooks e experimentos. `requirements-api.txt` e usado pelo Docker/CI para um container menor e mais rapido.
 
-## Diagnostico Com Duration
+## Fluxo de Execucao Local
 
-Tambem existe uma secao diagnostica separada com `duration`. Ela usa a mesma amostra `Balanced` e as mesmas features extras, mas salva o resultado em CSV separado. Esse resultado mostra o teto de performance quando a duracao da chamada e conhecida, mas nao deve ser misturado ao ranking principal.
+Instalar dependencias:
 
-## Modelos Recomendados
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-Com os resultados atuais sem `duration`, o melhor equilibrio de F1 veio de `SoftVoting_Cat_LGB`. Para priorizar Recall, `SoftVoting_Cat_LGB_RF` e a opcao mais forte.
+Para rodar apenas API, UI e testes:
 
-A nova secao avancada salva a recomendacao em `outputs/final_model_recommendation_without_duration.csv` depois da execucao.
+```bash
+pip install -r requirements-api.txt
+```
 
-## Arquivos Gerados
+Regenerar arquivos de `models/` a partir do artefato do notebook:
 
-Resultados ja existentes:
+```bash
+python -m src.save_model
+```
 
-- `outputs/all_results.csv`
-- `outputs/all_results_with_tuned_lazy_candidates.csv`
-- `outputs/tuned_lazy_candidates_results.csv`
-- `outputs/tuned_lazy_candidates_threshold_grid.csv`
-- `outputs/lazypredict_results_balanced_without_duration.csv`
+Rodar API local:
 
-Novos resultados esperados da rodada avancada:
+```bash
+uvicorn src.app.main:app --host 0.0.0.0 --port 8080
+```
 
-- `outputs/advanced_tuned_results_without_duration.csv`
-- `outputs/advanced_threshold_grid_without_duration.csv`
-- `outputs/final_model_recommendation_without_duration.csv`
-- `outputs/diagnostic_with_duration_results.csv`
+Testar health check:
 
-## Como Rodar
+```bash
+curl http://localhost:8080/
+```
 
-Execute primeiro as celulas de preparo do `EDA_Modeling.ipynb`. Em seguida, rode a secao `Advanced Final Candidate Evaluation` no final do notebook. Essa etapa e mais pesada porque testa apenas os candidatos finais com `cv=5`, multiplas metricas e calibracao.
+Testar predicao:
+
+```bash
+curl -X POST http://localhost:8080/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "age": 41,
+    "job": "technician",
+    "marital": "married",
+    "education": "secondary",
+    "default": "no",
+    "balance": 1270,
+    "housing": "yes",
+    "loan": "no",
+    "contact": "cellular",
+    "day": 5,
+    "month": "may",
+    "campaign": 1,
+    "pdays": -1,
+    "previous": 0,
+    "poutcome": "unknown"
+  }'
+```
+
+Abrir UI:
+
+```text
+http://localhost:8080/ui
+```
+
+Rodar testes:
+
+```bash
+pytest -q
+```
+
+## Como a Inferencia Funciona
+
+A API carrega o artefato uma unica vez por processo com cache em `src/app/predict.py`.
+
+Ordem de carregamento:
+
+1. variavel `MODEL_ARTIFACT_PATH`, se definida;
+2. `models/best_model.joblib`;
+3. `outputs/model_artifacts/presentation_final_model.joblib`.
+
+O artefato contem:
+
+- modelo `CatBoostClassifier` calibrado;
+- `feature_columns` usadas no treino;
+- `threshold=0.390`;
+- metadados da recomendacao final.
+
+Durante uma predicao:
+
+1. a entrada e validada com Pydantic;
+2. `duration` e ignorada/removida;
+3. features sem vazamento sao criadas;
+4. dummies sao alinhadas com `feature_columns`;
+5. colunas ausentes sao preenchidas com `0`;
+6. colunas extras sao ignoradas;
+7. `predict_proba` calcula a probabilidade positiva;
+8. o threshold `0.390` define a classe final.
+
+## API
+
+`GET /` retorna:
+
+- status;
+- nome do projeto;
+- nome do modelo;
+- tipo do artefato;
+- threshold usado;
+- metrica principal;
+- indicacao de que `duration` foi removida.
+
+`POST /predict` retorna:
+
+- probabilidade da classe positiva;
+- threshold usado;
+- classe prevista numerica;
+- label textual `yes` ou `no`;
+- explicacao simples da previsao.
+
+`/ui` abre a interface Gradio no mesmo app FastAPI.
+
+## Docker
+
+Build local:
+
+```bash
+docker build -t bank-marketing-api .
+```
+
+Run local:
+
+```bash
+docker run --rm -p 8080:8080 -e PORT=8080 bank-marketing-api
+```
+
+O container usa:
+
+```bash
+uvicorn src.app.main:app --host 0.0.0.0 --port ${PORT:-8080}
+```
+
+## Google Cloud Run
+
+Variaveis usadas:
+
+```bash
+export GCP_PROJECT_ID="seu-projeto"
+export GCP_REGION="us-central1"
+export GCP_SERVICE_NAME="bank-marketing-api"
+export GAR_LOCATION="us-central1"
+export GAR_REPOSITORY="bank-marketing"
+```
+
+Habilitar APIs:
+
+```bash
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
+```
+
+Criar Artifact Registry:
+
+```bash
+gcloud artifacts repositories create "$GAR_REPOSITORY" \
+  --repository-format=docker \
+  --location="$GAR_LOCATION" \
+  --description="Bank marketing prediction images"
+```
+
+Build e push:
+
+```bash
+IMAGE_URI="$GAR_LOCATION-docker.pkg.dev/$GCP_PROJECT_ID/$GAR_REPOSITORY/$GCP_SERVICE_NAME:latest"
+gcloud auth configure-docker "$GAR_LOCATION-docker.pkg.dev"
+docker build -t "$IMAGE_URI" .
+docker push "$IMAGE_URI"
+```
+
+Deploy:
+
+```bash
+gcloud run deploy "$GCP_SERVICE_NAME" \
+  --image "$IMAGE_URI" \
+  --project "$GCP_PROJECT_ID" \
+  --region "$GCP_REGION" \
+  --platform managed \
+  --allow-unauthenticated \
+  --port 8080 \
+  --cpu 1 \
+  --memory 1Gi \
+  --min-instances 0 \
+  --max-instances 2
+```
+
+Ver logs:
+
+```bash
+gcloud run services logs read "$GCP_SERVICE_NAME" \
+  --project "$GCP_PROJECT_ID" \
+  --region "$GCP_REGION" \
+  --limit 100
+```
+
+## GitHub Actions
+
+Secrets/variables necessarios:
+
+- `GCP_PROJECT_ID`
+- `GCP_REGION`
+- `GCP_SERVICE_NAME`
+- `GAR_LOCATION`
+- `GAR_REPOSITORY`
+- `GCP_SERVICE_ACCOUNT_KEY`
+
+O workflow `ci.yml` instala dependencias, valida importacao da API, testa `/` e executa `pytest`.
+
+O workflow `deploy-cloud-run.yml` autentica no Google Cloud, faz build/push da imagem no Artifact Registry e deploy no Cloud Run.
+
+## Controle de Custos
+
+Para reduzir risco de cobranca:
+
+- usar `min-instances=0`;
+- limitar `max-instances`;
+- usar `1 CPU` e `1Gi` de memoria;
+- apagar imagens antigas do Artifact Registry;
+- remover o servico Cloud Run depois da demo;
+- configurar Budget Alert no Google Cloud Billing;
+- evitar Cloud SQL, GKE, NAT Gateway e Load Balancer externo.
+
+Teardown:
+
+```bash
+gcloud run services delete "$GCP_SERVICE_NAME" \
+  --project "$GCP_PROJECT_ID" \
+  --region "$GCP_REGION" \
+  --quiet
+
+gcloud artifacts repositories delete "$GAR_REPOSITORY" \
+  --project "$GCP_PROJECT_ID" \
+  --location "$GAR_LOCATION" \
+  --quiet
+```
+
+## Plano de Migracao Notebook Para Scripts
+
+1. `preprocessing.py`: carga, limpeza, target `y`, split e features base.
+2. `train.py`: migrar balanceamento, tuning final com `cv=5`, calibracao e selecao de threshold.
+3. `evaluate.py`: consolidar metricas e recomendacoes.
+4. `save_model.py`: exportar artefato final para `models/`.
+5. `src/app/predict.py`: inferencia sem retreino.
+6. `src/app/main.py`: API e health check.
+7. `src/app/ui.py`: UI Gradio para demonstracao.
+8. `tests/`: garantir estabilidade antes do deploy.
+
+O deploy nunca retreina modelo. Ele apenas carrega o artefato final salvo.

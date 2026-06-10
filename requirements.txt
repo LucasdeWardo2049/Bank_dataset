@@ -8,6 +8,13 @@ lightgbm
 catboost
 torch
 lazypredict
+fastapi
+uvicorn[standard]
+gradio
+joblib
+pydantic
+pytest
+httpx
 jupyter
 nbformat
 nbconvert

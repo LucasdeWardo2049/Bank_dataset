@@ -1,0 +1,12 @@
+pandas
+numpy
+scikit-learn
+catboost
+fastapi
+uvicorn[standard]
+gradio
+joblib
+pydantic
+pytest
+httpx
+
