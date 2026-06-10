@@ -5,7 +5,9 @@ seaborn
 scikit-learn
 xgboost
 lightgbm
+catboost
 torch
+lazypredict
 jupyter
 nbformat
 nbconvert
