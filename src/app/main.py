@@ -7,8 +7,9 @@ from contextlib import asynccontextmanager
 import gradio as gr
 from fastapi import FastAPI
 
-from .predict import get_prediction_service
+from .inference import get_prediction_service
 from .schemas import BankMarketingInput, HealthResponse, PredictionResponse
+from .types import HealthResult, PredictionResult
 from .ui import create_gradio_app
 
 
@@ -27,19 +28,19 @@ app = FastAPI(
 
 
 @app.get("/", response_model=HealthResponse)
-def root() -> dict:
+def root() -> HealthResult:
     """Health check and model metadata endpoint."""
     return get_prediction_service().health()
 
 
 @app.get("/healthz", response_model=HealthResponse)
-def healthz() -> dict:
+def healthz() -> HealthResult:
     """Cloud Run-friendly health check."""
     return get_prediction_service().health()
 
 
 @app.post("/predict", response_model=PredictionResponse)
-def predict(payload: BankMarketingInput) -> dict:
+def predict(payload: BankMarketingInput) -> PredictionResult:
     """Predict whether the customer is likely to subscribe to a term deposit."""
     if hasattr(payload, "model_dump"):
         payload_dict = payload.model_dump()

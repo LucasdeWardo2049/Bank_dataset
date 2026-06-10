@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from pydantic import BaseModel, Field
 
 try:
@@ -91,4 +89,4 @@ class HealthResponse(BaseModel):
 class ErrorResponse(BaseModel):
     """Simple error response shape."""
 
-    detail: str | dict[str, Any]
+    detail: str | dict[str, object]
