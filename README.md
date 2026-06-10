@@ -10,7 +10,7 @@ Apesar do termo churn aparecer no enunciado, a variavel alvo do Bank Marketing D
 
 Foi utilizada a copia local do Bank Marketing Dataset, baseada na base da UCI.
 
-- Arquivo original no workspace: `dataset.csv` ou `dataset.csv.csv`
+- Arquivo original no workspace: `dataset.csv` 
 - Arquivo padronizado do projeto: `data/bank_marketing.csv`
 - Registros: 11.162
 - Variaveis: 17
@@ -48,8 +48,7 @@ Ao executar o notebook unico, sao gerados `outputs/ml_results.csv`, `outputs/dl_
 ## Como executar
 
 ```powershell
-cd C:\Users\azmes\Downloads\Bank_dataset
-.\tf_env\Scripts\Activate.ps1
+
 python -m pip install -r requirements.txt
 ```
 
@@ -58,8 +57,6 @@ python -m pip install -r requirements.txt
 Com a RTX 2060 e o driver NVIDIA 532.09, use o wheel CUDA do PyTorch. Para este projeto nao e necessario ter `nvcc` no PATH, pois o PyTorch ja traz o runtime CUDA no pacote.
 
 ```powershell
-cd C:\Users\azmes\Downloads\Bank_dataset
-.\tf_env\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
 python -c "import torch; print(torch.__version__); print('cuda:', torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CUDA nao disponivel')"
