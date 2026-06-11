@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 import gradio as gr
 from fastapi import FastAPI
 
-from .inference import get_prediction_service
+from .inference import get_prediction_service, reload_prediction_service
 from .schemas import BankMarketingInput, HealthResponse, PredictionResponse
 from .types import HealthResult, PredictionResult
 from .ui import create_gradio_app
@@ -37,6 +37,12 @@ def root() -> HealthResult:
 def healthz() -> HealthResult:
     """Cloud Run-friendly health check."""
     return get_prediction_service().health()
+
+
+@app.post("/reload-model", response_model=HealthResponse)
+def reload_model() -> HealthResult:
+    """Reload models/best_model.joblib without restarting the API process."""
+    return reload_prediction_service().health()
 
 
 @app.post("/predict", response_model=PredictionResponse)

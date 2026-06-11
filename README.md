@@ -84,6 +84,18 @@ Health check:
 curl http://localhost:8080/
 ```
 
+O retorno deve mostrar o artefato carregado, o modelo selecionado pelo notebook, a quantidade de features e o threshold. Se voce gerar `models/best_model.joblib` com a API ainda aberta, recarregue o artefato sem reiniciar:
+
+```bash
+curl -X POST http://localhost:8080/reload-model
+```
+
+A interface manual fica em:
+
+```text
+http://localhost:8080/ui
+```
+
 Predicao:
 
 ```bash
@@ -107,6 +119,17 @@ curl -X POST http://localhost:8080/predict \
     "poutcome": "unknown"
   }'
 ```
+
+## Docker
+
+Depois de gerar `models/best_model.joblib`:
+
+```bash
+docker build -t bank-marketing-api .
+docker run --rm -p 8080:8080 --name bank-marketing-api bank-marketing-api
+```
+
+Se voce recriar `models/best_model.joblib` depois do build, faca um novo `docker build`, porque o Dockerfile copia a pasta `models/` para dentro da imagem.
 
 ## Testes
 

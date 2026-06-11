@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import gradio as gr
 
-from .inference import get_prediction_service
+from .inference import get_prediction_service, reload_prediction_service
 
 
 JOB_CHOICES = ("admin.", "blue-collar", "entrepreneur", "housemaid", "management", "retired", "self-employed", "services", "student", "technician", "unemployed", "unknown")
@@ -48,6 +48,23 @@ def predict_from_ui(*customer_values: object) -> tuple[float, str, int, str]:
         result["predicted_class"],
         result["explanation"],
     )
+
+
+def model_status_text(reload_artifact: bool = False) -> str:
+    """Return the model currently loaded by the API process."""
+    service = reload_prediction_service() if reload_artifact else get_prediction_service()
+    health = service.health()
+    return (
+        f"Modelo carregado: {health['model_name']} | "
+        f"Threshold: {health['threshold']:.3f} | "
+        f"Features: {health['feature_count']} | "
+        f"Artefato: {health['artifact_path']}"
+    )
+
+
+def reload_model_from_ui() -> str:
+    """Reload the joblib artifact and return its status for the UI."""
+    return model_status_text(reload_artifact=True)
 
 
 def create_profile_inputs() -> list[gr.components.Component]:
@@ -98,6 +115,14 @@ def create_output_components() -> UiOutputs:
     return UiOutputs(components=[probability, predicted_label, predicted_class, explanation])
 
 
+def create_model_status_components() -> tuple[gr.Textbox, gr.Button]:
+    """Create model status and reload controls."""
+    with gr.Row():
+        model_status = gr.Textbox(label="Modelo em uso", value=model_status_text(), interactive=False)
+        reload_button = gr.Button("Recarregar artefato")
+    return model_status, reload_button
+
+
 def bind_prediction_button(ui_inputs: UiInputs, ui_outputs: UiOutputs) -> None:
     """Bind the predict callback to Gradio components."""
     ui_inputs.button.click(
@@ -107,13 +132,19 @@ def bind_prediction_button(ui_inputs: UiInputs, ui_outputs: UiOutputs) -> None:
     )
 
 
+def bind_reload_button(model_status: gr.Textbox, reload_button: gr.Button) -> None:
+    """Bind the model reload button."""
+    reload_button.click(fn=reload_model_from_ui, inputs=None, outputs=model_status)
+
+
 def create_gradio_app() -> gr.Blocks:
     """Create a compact manual testing UI."""
     with gr.Blocks(title="Bank Marketing Prediction") as demo:
-        gr.Markdown("# Bank Marketing Conversion Prediction")
-        gr.Markdown("Modelo operacional sem `duration`, usando threshold ajustado por F1.")
+        gr.Markdown("# Predicao de deposito bancario")
+        gr.Markdown("Modelo operacional gerado pelo notebook atual, sem `duration`, usando threshold ajustado por F1.")
+        model_status, reload_button = create_model_status_components()
         ui_inputs = create_input_components()
         ui_outputs = create_output_components()
+        bind_reload_button(model_status, reload_button)
         bind_prediction_button(ui_inputs, ui_outputs)
     return demo
-

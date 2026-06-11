@@ -81,6 +81,8 @@ class HealthResult(TypedDict):
     project_name: str
     model_name: str
     artifact_type: str
+    artifact_path: str
+    feature_count: int
     threshold: float
     primary_metric: str
     duration_removed: bool

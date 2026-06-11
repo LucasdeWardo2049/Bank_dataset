@@ -53,10 +53,12 @@ class PredictionService:
             "project_name": PROJECT_NAME,
             "model_name": self.model_name,
             "artifact_type": self.artifact_type,
+            "artifact_path": str(self.artifact_path),
+            "feature_count": len(self.artifact.get("feature_columns", [])),
             "threshold": self.threshold,
             "primary_metric": PRIMARY_METRIC,
             "duration_removed": not bool(self.artifact.get("include_duration", False)),
-            "message": "Operational model uses the reference notebook pipeline without duration to avoid leakage.",
+            "message": "Modelo operacional carregado de models/best_model.joblib, com o preprocessamento do notebook atual.",
         }
 
     def _predict_positive_probability(self, aligned_feature_frame: pd.DataFrame) -> np.ndarray:
@@ -114,3 +116,9 @@ class PredictionService:
 def get_prediction_service() -> PredictionService:
     """Load the model artifact once per process."""
     return PredictionService.load()
+
+
+def reload_prediction_service() -> PredictionService:
+    """Clear the in-process cache and reload the current joblib artifact."""
+    get_prediction_service.cache_clear()
+    return get_prediction_service()
