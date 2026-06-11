@@ -1,2 +1,0 @@
-Modelo,Accuracy,Precision,Recall,F1,ROC-AUC,Tempo,Dataset,Best Params,Epochs
-Deep Neural Network (DNN) Balanced no duration,0.705419029615627,0.8482905982905983,0.5003150598613737,0.6294094332144272,0.7440550566611436,72.54219360000025,Balanced,"{'epochs': 100, 'batch_size': 50, 'lr': 0.01, 'duration': 'excluded'}",100

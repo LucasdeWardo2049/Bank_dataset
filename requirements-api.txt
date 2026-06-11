@@ -1,7 +1,8 @@
 pandas
 numpy
 scikit-learn
-catboost
+xgboost
+torch
 fastapi
 uvicorn[standard]
 gradio

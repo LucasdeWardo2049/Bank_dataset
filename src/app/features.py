@@ -20,6 +20,31 @@ from .config import (
 from .types import BankModelArtifact, CustomerPayload, CustomerPayloadBatch
 
 
+REFERENCE_NOTEBOOK_CATEGORICAL_COLUMNS = (
+    "job",
+    "marital",
+    "education",
+    "default",
+    "housing",
+    "loan",
+    "contact",
+    "month",
+    "poutcome",
+)
+REFERENCE_NOTEBOOK_DROPPED_COLUMNS = (
+    "job",
+    "marital",
+    "education",
+    "default",
+    "housing",
+    "loan",
+    "contact",
+    "month",
+    "day",
+    "poutcome",
+)
+
+
 def normalize_columns_and_text(raw_customer_frame: pd.DataFrame) -> pd.DataFrame:
     """Strip column names and lowercase text values."""
     normalized_frame = raw_customer_frame.copy()
@@ -143,6 +168,9 @@ def artifact_string_columns(
 
 def prepare_features(raw_customer_payload: CustomerPayloadBatch, bank_model_artifact: BankModelArtifact) -> pd.DataFrame:
     """Convert API records to the exact feature matrix expected by the artifact."""
+    if bank_model_artifact.get("preprocessing") == "reference_notebook":
+        return prepare_reference_notebook_features(raw_customer_payload, bank_model_artifact)
+
     customer_frame = customer_records_frame(raw_customer_payload)
     customer_frame = add_missing_customer_defaults(customer_frame)
     customer_frame = drop_leakage_and_target_columns(customer_frame)
@@ -154,3 +182,46 @@ def prepare_features(raw_customer_payload: CustomerPayloadBatch, bank_model_arti
     customer_frame = add_non_leaking_features(customer_frame)
     encoded_frame = encode_categorical_columns(customer_frame, categorical_columns)
     return encoded_frame.reindex(columns=artifact_feature_columns(bank_model_artifact), fill_value=0)
+
+
+def prepare_reference_notebook_features(
+    raw_customer_payload: CustomerPayloadBatch,
+    bank_model_artifact: BankModelArtifact,
+) -> pd.DataFrame:
+    """Prepare features with the same simple transformations used in the reference notebook."""
+    customer_frame = customer_records_frame(raw_customer_payload)
+    customer_frame = add_missing_customer_defaults(customer_frame)
+    customer_frame = drop_leakage_and_target_columns(customer_frame)
+    customer_frame = coerce_numeric_columns(customer_frame)
+    customer_frame = normalize_text_columns(customer_frame)
+    customer_frame["pdays2"] = customer_frame["pdays"].apply(reference_pdays_flag)
+
+    categorical_columns = artifact_string_columns(
+        bank_model_artifact,
+        "categorical_columns",
+        REFERENCE_NOTEBOOK_CATEGORICAL_COLUMNS,
+    )
+    available_categorical_columns = [column_name for column_name in categorical_columns if column_name in customer_frame.columns]
+    if available_categorical_columns:
+        encoded_frame = pd.concat([customer_frame, pd.get_dummies(customer_frame[available_categorical_columns])], axis=1)
+    else:
+        encoded_frame = customer_frame.copy()
+    bool_columns = encoded_frame.select_dtypes(include=["bool"]).columns
+    encoded_frame[bool_columns] = encoded_frame[bool_columns].astype(int)
+
+    dropped_columns = artifact_string_columns(
+        bank_model_artifact,
+        "dropped_columns",
+        REFERENCE_NOTEBOOK_DROPPED_COLUMNS,
+    )
+    removable_columns = [column_name for column_name in dropped_columns if column_name in encoded_frame.columns]
+    encoded_frame = encoded_frame.drop(columns=removable_columns)
+    encoded_frame = encoded_frame.drop(
+        columns=[column_name for column_name in ("deposit", "depositNew", "deposit_no", "deposit_yes", "duration", "y") if column_name in encoded_frame.columns]
+    )
+    return encoded_frame.reindex(columns=artifact_feature_columns(bank_model_artifact), fill_value=0)
+
+
+def reference_pdays_flag(pdays: object) -> int:
+    """Return the reference notebook pdays2 flag."""
+    return 0 if float(pdays) == -1 else 1

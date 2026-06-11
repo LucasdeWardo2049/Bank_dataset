@@ -2,8 +2,7 @@
 
 The current production deployment does not train a model. It loads the final
 artifact exported by notebooks/EDA_Modeling.ipynb. This module documents the
-future split of the training pipeline and intentionally avoids changing the
-validated notebook results.
+future split of the reference-notebook pipeline.
 """
 
 from __future__ import annotations
@@ -15,16 +14,16 @@ def training_stages() -> list[str]:
     """Return planned notebook-to-script training stages."""
     return [
         "load raw data",
-        "clean columns and values",
-        "create target y from deposit",
-        "build balanced sample",
-        "remove duration for the operational protocol",
-        "create non-leaking features",
-        "split train/test with stratify=y and random_state=42",
-        "tune final candidates with cv=5",
-        "calibrate finalist probabilities",
-        "select threshold by F1/cost",
-        "export presentation_final_model.joblib",
+        "normalize column names and text values",
+        "remove duration before modeling",
+        "one-hot encode categorical columns with pandas.get_dummies",
+        "create pdays2 and depositNew",
+        "split train/test with test_size=0.2, stratify=Y and random_state=100",
+        "train 9 machine learning models and the PyTorch DNN",
+        "compare models with StratifiedKFold n_splits=5",
+        "select the best model by mean F1",
+        "infer the operational threshold from the selected model",
+        "export models/best_model.joblib",
     ]
 
 
@@ -47,7 +46,7 @@ def main() -> None:
         print_training_stages(training_stages())
         return
     raise SystemExit(
-        "Training is still managed in notebooks/EDA_Modeling.ipynb. "
+        "Training is managed in notebooks/EDA_Modeling.ipynb. "
         "Run with --dry-run to see the migration stages."
     )
 

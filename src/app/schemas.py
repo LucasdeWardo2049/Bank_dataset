@@ -47,10 +47,6 @@ class BankMarketingInput(BaseModel):
     pdays: int = -1
     previous: int = Field(0, ge=0)
     poutcome: str = "unknown"
-    duration: float | None = Field(
-        None,
-        description="Ignored by the operational model to avoid leakage.",
-    )
 
     if ConfigDict is not None:
         model_config = ConfigDict(extra="ignore", json_schema_extra={"example": BANK_MARKETING_EXAMPLE})
@@ -80,6 +76,8 @@ class HealthResponse(BaseModel):
     project_name: str
     model_name: str
     artifact_type: str
+    artifact_path: str
+    feature_count: int
     threshold: float
     primary_metric: str
     duration_removed: bool

@@ -13,7 +13,6 @@ from .config import (
     EXPECTED_ARTIFACT_KEYS,
     MODEL_ARTIFACT_PATH,
     MODEL_METADATA_PATH,
-    OUTPUT_ARTIFACT_PATH,
     THRESHOLD_PATH,
 )
 from .types import BankModelArtifact, LoadedArtifact, ModelMetadata
@@ -23,7 +22,7 @@ def artifact_candidates() -> tuple[Path, ...]:
     """Return artifact search paths ordered by precedence."""
     env_path = os.getenv("MODEL_ARTIFACT_PATH")
     optional_env_path = (Path(env_path),) if env_path else ()
-    return (*optional_env_path, MODEL_ARTIFACT_PATH, OUTPUT_ARTIFACT_PATH)
+    return (*optional_env_path, MODEL_ARTIFACT_PATH)
 
 
 def resolve_artifact_path() -> Path:
@@ -72,6 +71,16 @@ def validate_artifact(raw_artifact: object, artifact_path: Path) -> BankModelArt
             f"Invalid artifact at {artifact_path}: missing keys {missing_keys}. "
             f"Expected keys include {EXPECTED_ARTIFACT_KEYS}."
         )
+    artifact_type = str(raw_artifact.get("artifact_type", "single_model"))
+    if artifact_type == "single_model" and "model" not in raw_artifact:
+        raise ValueError(f"Invalid artifact at {artifact_path}: single_model artifacts must include key 'model'.")
+    if artifact_type == "torch_dnn":
+        missing_torch_keys = [key for key in ("architecture", "state_dict", "scaler") if key not in raw_artifact]
+        if missing_torch_keys:
+            raise ValueError(
+                f"Invalid artifact at {artifact_path}: torch_dnn artifacts must include keys "
+                f"{missing_torch_keys}."
+            )
     return BankModelArtifact(**raw_artifact)
 
 
@@ -92,4 +101,3 @@ def resolve_threshold(bank_model_artifact: BankModelArtifact, metadata: ModelMet
         or DEFAULT_CONVERSION_THRESHOLD
     )
     return float(threshold_value)
-
