@@ -11,7 +11,8 @@ import pandas as pd
 from .config import DEFAULT_CONVERSION_THRESHOLD, PRIMARY_METRIC, PROJECT_NAME
 from .features import prepare_features
 from .model_artifact import load_bank_model_artifact, load_model_metadata, resolve_threshold
-from .types import BankModelArtifact, CustomerPayload, HealthResult, ModelMetadata, PredictProbaModel, PredictionResult
+from .torch_dnn import BankDNN, build_torch_dnn, predict_torch_dnn_positive_probability
+from .types import BankModelArtifact, CustomerPayload, HealthResult, ModelMetadata, PredictionResult
 
 
 class PredictionService:
@@ -25,6 +26,11 @@ class PredictionService:
         self.selected_recommendation = bank_model_artifact.get("selected_recommendation", {})
         self.artifact_type = str(bank_model_artifact.get("artifact_type", "single_model"))
         self.model_name = str(self.selected_recommendation.get("Modelo") or metadata.get("model_name") or "unknown")
+        self.torch_dnn_model: BankDNN | None = None
+        self.torch_dnn_scaler = None
+        if self.artifact_type == "torch_dnn":
+            self.torch_dnn_model = build_torch_dnn(bank_model_artifact)
+            self.torch_dnn_scaler = bank_model_artifact.get("scaler")
 
     @classmethod
     def load(cls, artifact_path: str | Path | None = None) -> "PredictionService":
@@ -50,28 +56,37 @@ class PredictionService:
             "threshold": self.threshold,
             "primary_metric": PRIMARY_METRIC,
             "duration_removed": not bool(self.artifact.get("include_duration", False)),
-            "message": "Operational model uses the balanced dataset without duration to avoid leakage.",
+            "message": "Operational model uses the reference notebook pipeline without duration to avoid leakage.",
         }
 
     def _predict_positive_probability(self, aligned_feature_frame: pd.DataFrame) -> np.ndarray:
-        if self.artifact_type == "soft_voting":
-            return self._soft_voting_probability(aligned_feature_frame)
-        model = self._single_predict_proba_model()
-        return model.predict_proba(aligned_feature_frame)[:, 1]
+        if self.artifact_type == "torch_dnn":
+            if self.torch_dnn_model is None:
+                raise ValueError("Invalid torch_dnn artifact: model was not initialized.")
+            return predict_torch_dnn_positive_probability(
+                self.torch_dnn_model,
+                self.torch_dnn_scaler,
+                aligned_feature_frame,
+            )
 
-    def _soft_voting_probability(self, aligned_feature_frame: pd.DataFrame) -> np.ndarray:
-        member_models = self.artifact.get("models", {})
-        if not member_models:
-            raise ValueError("Invalid soft_voting artifact: models is empty. Expected Mapping[str, PredictProbaModel].")
-        probabilities = [model.predict_proba(aligned_feature_frame)[:, 1] for model in member_models.values()]
-        return np.mean(probabilities, axis=0)
+        model = self._single_model()
+        if hasattr(model, "predict_proba"):
+            probabilities = model.predict_proba(aligned_feature_frame)
+            return np.asarray(probabilities)[:, 1]
+        if hasattr(model, "decision_function"):
+            scores = np.asarray(model.decision_function(aligned_feature_frame))
+            if scores.ndim > 1:
+                scores = scores[:, 1]
+            return 1.0 / (1.0 + np.exp(-scores))
+        predictions = np.asarray(model.predict(aligned_feature_frame), dtype=float)
+        return np.clip(predictions, 0.0, 1.0)
 
-    def _single_predict_proba_model(self) -> PredictProbaModel:
+    def _single_model(self) -> object:
         model = self.artifact.get("model")
         if model is None:
-            raise ValueError("Invalid single_model artifact: model is None. Expected object with predict_proba.")
-        if not hasattr(model, "predict_proba"):
-            raise TypeError(f"Invalid model type {type(model).__name__}: expected predict_proba method.")
+            raise ValueError("Invalid single_model artifact: model is None. Expected sklearn-like model.")
+        if not hasattr(model, "predict"):
+            raise TypeError(f"Invalid model type {type(model).__name__}: expected predict method.")
         return model
 
     def _prediction_result(self, positive_probability: float, predicted_class: int) -> PredictionResult:
@@ -99,4 +114,3 @@ class PredictionService:
 def get_prediction_service() -> PredictionService:
     """Load the model artifact once per process."""
     return PredictionService.load()
-

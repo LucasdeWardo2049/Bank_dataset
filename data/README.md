@@ -1,31 +1,17 @@
 # Data
 
-Estrutura de dados do projeto Bank Marketing Conversion Prediction.
+O projeto usa somente o dataset bruto:
 
 ```text
 data/
-├── raw/
-│   └── bank_marketing.csv
-└── processed/
-    └── bank_marketing_processed.csv
+└── raw/
+    └── bank_marketing.csv
 ```
 
-## Raw
-
-`data/raw/bank_marketing.csv` contem o CSV original usado no projeto.
+`data/raw/bank_marketing.csv` e o arquivo carregado pelo notebook unico.
 
 - Alvo original: `deposit`
 - Classes: `yes` e `no`
-- Observacao: nomes de colunas e valores textuais podem vir com espacos; o preprocessamento normaliza isso.
+- O notebook normaliza nomes de colunas e textos antes da analise.
 
-## Processed
-
-`data/processed/bank_marketing_processed.csv` contem a versao limpa e padronizada:
-
-- colunas sem espacos;
-- textos normalizados;
-- alvo padronizado para `y`;
-- `yes = 1`;
-- `no = 0`.
-
-O modelo operacional remove `duration` antes do treino e da inferencia para evitar vazamento de dados.
+Nenhum CSV processado fica salvo no repositorio. Tudo e recriado em memoria durante a execucao do notebook.

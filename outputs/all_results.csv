@@ -1,6 +1,0 @@
-Modelo,Accuracy,Precision,Recall,F1,ROC-AUC,Tempo,Dataset Protocol
-Gradient Boosting Classifier (GBC) Balanced no duration,0.7079,0.7374,0.6459,0.6886,0.7713,225.0675,balanced_without_duration
-Random Forest Classifier (RFC) Balanced no duration,0.7026,0.724,0.6547,0.6876,0.761,39.3342,balanced_without_duration
-Deep Neural Network (DNN) Balanced no duration,0.7054,0.8483,0.5003,0.6294,0.7441,72.5422,balanced_without_duration
-K-Nearest Neighbour (KNN) Balanced no duration,0.6894,0.7553,0.5602,0.6433,0.7359,4.4088,balanced_without_duration
-Support Vector Classifier (SVC) Balanced no duration,0.6629,0.7436,0.4972,0.5959,0.7352,110.4539,balanced_without_duration

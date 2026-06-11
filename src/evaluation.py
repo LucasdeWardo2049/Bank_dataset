@@ -14,6 +14,7 @@ import seaborn as sns
 from sklearn.metrics import (
     accuracy_score,
     auc,
+    cohen_kappa_score,
     confusion_matrix,
     f1_score,
     precision_recall_curve,
@@ -24,7 +25,7 @@ from sklearn.metrics import (
 )
 
 
-METRIC_COLUMNS = ["Modelo", "Accuracy", "Precision", "Recall", "F1", "ROC-AUC", "Tempo"]
+METRIC_COLUMNS = ["Modelo", "Accuracy", "Precision", "Recall", "F1", "Kappa", "Tempo"]
 
 
 class PredictEstimator(Protocol):
@@ -73,7 +74,7 @@ def compute_metrics(
         "Precision": precision_score(y_true, y_pred, zero_division=0),
         "Recall": recall_score(y_true, y_pred, zero_division=0),
         "F1": f1_score(y_true, y_pred, zero_division=0),
-        "ROC-AUC": roc_auc_score(y_true, y_score),
+        "Kappa": cohen_kappa_score(y_true, y_pred),
         "Tempo": float(elapsed_time) if elapsed_time is not None else np.nan,
     }
 
@@ -160,7 +161,7 @@ def plot_precision_recall(
     return ax
 
 
-def compare_models(results: list[Mapping[str, object]] | pd.DataFrame, sort_by: str = "ROC-AUC") -> pd.DataFrame:
+def compare_models(results: list[Mapping[str, object]] | pd.DataFrame, sort_by: str = "F1") -> pd.DataFrame:
     """Retorna tabela comparativa ordenada pela metrica escolhida."""
     table = pd.DataFrame(results).copy()
     if sort_by in table.columns:
@@ -188,12 +189,12 @@ def plot_training_history(
 
 def generate_summary_table(
     results: list[Mapping[str, object]] | pd.DataFrame,
-    sort_by: str = "ROC-AUC",
+    sort_by: str = "F1",
     decimals: int = 4,
 ) -> pd.DataFrame:
     """Gera tabela final no formato do README."""
     table = compare_models(results, sort_by=sort_by)
-    for column in ["Accuracy", "Precision", "Recall", "F1", "ROC-AUC", "Tempo"]:
+    for column in ["Accuracy", "Precision", "Recall", "F1", "Kappa", "Tempo"]:
         if column in table.columns:
             table[column] = table[column].astype(float).round(decimals)
     return table[[column for column in METRIC_COLUMNS if column in table.columns]]
